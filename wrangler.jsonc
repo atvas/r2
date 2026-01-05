@@ -1,0 +1,60 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "r2",
+  "compatibility_date": "2025-08-03",
+  "main": "./src/index.tsx",
+  "vars": {
+    "R2_DOMAIN": "https://files.leodee.fun",
+    "API_SECRET": "4d3xsY4dwHycOgcD90HsvussA7vxhaVU",
+    "JWT_SECRET": "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709"
+  },
+  "observability": {
+    "enabled": false,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": false,
+      "persist": true,
+      "head_sampling_rate": 1
+    }
+  },
+  "r2_buckets": [
+    {
+      "binding": "MY_BUCKET",
+      "bucket_name": "images",
+      "preview_bucket_name": "images"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "D1Databases",
+      "database_name": "db-r2",
+      "database_id": "5557dabb-b6a1-4508-ba48-b61591db3a3b",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "CHAT_ROOM",
+        "class_name": "ChatRoom" // 对应 src/do/ChatRoom.ts 导出的类名
+      },
+      { "name": "USER_INBOX", "class_name": "UserInbox" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ChatRoom"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["UserInbox"]
+    }
+  ]
+}

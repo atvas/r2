@@ -1,0 +1,29 @@
+{
+  "name": "r2",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:remote": "wrangler dev --remote",
+    "build": "vite build",
+    "preview": "$npm_execpath run build && vite preview",
+    "deploy": "$npm_execpath run build && wrangler deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareBindings",
+    "db-local": "npx wrangler d1 migrations apply db-r2 --local",
+    "db-remote": "npx wrangler d1 migrations apply db-r2 --remote",
+    "generate": "npx drizzle-kit generate"
+  },
+  "dependencies": {
+    "drizzle-kit": "^0.31.8",
+    "drizzle-orm": "^0.45.1",
+    "hono": "^4.11.1",
+    "nanoid": "^5.1.6",
+    "sqids": "^0.3.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.2.3",
+    "@cloudflare/workers-types": "^4.20251223.0",
+    "vite": "^6.3.5",
+    "vite-ssr-components": "^0.5.1",
+    "wrangler": "^4.56.0"
+  }
+}
