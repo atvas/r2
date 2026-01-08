@@ -1,20 +1,19 @@
-import { Hono } from 'hono'
-import { renderer } from './renderer'
-import { contextExtended } from './lib/context'
+import {Hono} from 'hono'
+import {renderer} from './renderer'
+import {contextExtended} from './lib/context'
 import {bearerAuth} from "hono/bearer-auth";
 import filesRoute from "./routes/files";
 
 import authRoutes from './routes/auth';
 import roomRoutes from './routes/rooms';
 import friendRoutes from './routes/friends';
-import { ChatRoom } from './do/ChatRoom'; // 必须导入
-import { UserInbox } from './do/UserInbox';
+import {ChatRoom} from './do/ChatRoom'; // 必须导入
+import {UserInbox} from './do/UserInbox';
 import {verify} from "hono/jwt";
 import {drizzle} from "drizzle-orm/d1";
 import {members} from "./db/schema";
 import {and, eq} from "drizzle-orm";
 import {Bindings} from "./types";
-import frontend from "./routes/frontend";
 
 const app = new Hono<{Bindings: Bindings}>()
 app.use('*', contextExtended)
@@ -43,15 +42,14 @@ app.use('/files/*', (c, next) => {
     const auth = bearerAuth({ token: secretToken(c) })
     return auth(c, next)
 })
-app.route('/files', filesRoute)
 
 
-// 从这开始新的代码
 // 挂载路由
+app.route('/api/files', filesRoute)
 app.route('/api/auth', authRoutes);
 app.route('/api/rooms', roomRoutes);
 app.route('/api/friends', friendRoutes);
-app.route('/', frontend);
+// app.route('/', frontend);
 
 // WebSocket 1: 房间聊天 (用于聊天页面)
 app.get('/ws/room', async (c) => {

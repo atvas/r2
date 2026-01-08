@@ -8,6 +8,10 @@
     "API_SECRET": "4d3xsY4dwHycOgcD90HsvussA7vxhaVU",
     "JWT_SECRET": "DA39A3EE5E6B4B0D3255BFEF95601890AFD80709"
   },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS" // 可选，如果要在代码里通过 env.ASSETS 访问
+  },
   "observability": {
     "enabled": false,
     "head_sampling_rate": 1,

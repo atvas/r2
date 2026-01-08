@@ -77,13 +77,16 @@ export class ChatRoom extends DurableObject<Bindings> {
         const user = JSON.parse(ws.deserializeAttachment() as string) as SessionData;
         // 解析消息
         let content = "";
+        let contentType = "";
         try {
             if (typeof message === 'string') {
                 try {
                     const parsed = JSON.parse(message);
                     content = parsed.content || message; // 如果是 JSON 取 content，否则当做纯文本
+                    contentType = parsed.type || 'TEXT'
                 } catch {
                     content = message;
+                    contentType = "TEXT"
                 }
             } else {
                 content = "[Binary Message]";
@@ -96,7 +99,7 @@ export class ChatRoom extends DurableObject<Bindings> {
         const fullMsgId = customAlphabet('0123456789', 16)
         // 1. 构造标准消息体
         const fullMsg = {
-            type: 'MSG',
+            type: contentType || 'MSG',
             id: fullMsgId(),
             senderId: user.id,
             senderName: user.username,
@@ -110,9 +113,8 @@ export class ChatRoom extends DurableObject<Bindings> {
 
         // 3. 异步持久化 (不阻塞 WebSocket 返回)
         // 使用 ctx.waitUntil 确保 DO 在休眠前完成这些任务
-        console.log(this.realRoomId)
         if (this.realRoomId) {
-            this.ctx.waitUntil(this.processMessage(this.realRoomId, user, content));
+            this.ctx.waitUntil(this.processMessage(this.realRoomId, user, content,contentType));
         }
     }
 
@@ -138,7 +140,7 @@ export class ChatRoom extends DurableObject<Bindings> {
     }
 
 
-    async processMessage(roomId: string, sender: SessionData,content: string) {
+    async processMessage(roomId: string, sender: SessionData,content: string,contentType: string) {
         const db = drizzle(this.env.D1Databases);
         // A. 写入历史消息
         try {
@@ -146,28 +148,33 @@ export class ChatRoom extends DurableObject<Bindings> {
                 roomId,
                 senderId: sender.id,
                 senderName: sender.username,
-                content
+                content,
+                type: contentType
             });
         } catch (e) {
             console.error("Save message failed:", e);
         }
 
         // B. 消息通知 Fan-out (发给不在当前房间内的成员)
-        // 注意：这个操作可能很重，建议限制并发或放入 Queue
         try {
             const memberList = await db.select().from(members).where(eq(members.roomId, roomId)).all();
             // 使用 Service Binding 并发发送通知
             const notifyPromises = memberList.map(m => {
-                if (m.userId === sender.id) return Promise.resolve();
+                // if (m.userId === sender.id) return Promise.resolve();
                 // 优化：只通知“不在线”的用户？
-                // 目前逻辑是全通知，由 UserInbox 决定怎么推
                 const inboxId = this.env.USER_INBOX.idFromName(m.userId.toString());
                 const inbox = this.env.USER_INBOX.get(inboxId);
 
                 // 使用 fire-and-forget 模式，不等待 fetch 返回结果，加快速度
                 return inbox.fetch("http://internal/notify", {
                     method: "POST",
-                    body: JSON.stringify({ roomId, senderName: sender.username, content })
+                    body: JSON.stringify({
+                        roomId,
+                        senderId: sender.id,
+                        senderName: sender.username,
+                        content,
+                        contentType: contentType
+                    })
                 }).catch(err => console.error("Notify failed for", m.userId, err));
             });
             await Promise.all(notifyPromises);

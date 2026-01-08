@@ -1,5 +1,6 @@
 import 'hono'
 import { StatusCode } from 'hono/utils/http-status'
+import {Unstable_ASSETSBindingsOptions} from "wrangler";
 
 declare module 'hono' {
     interface Context {
@@ -15,4 +16,5 @@ export interface Bindings {
     CHAT_ROOM: DurableObjectNamespace;
     USER_INBOX: DurableObjectNamespace;
     JWT_SECRET: string;
+    ASSETS: Fetcher;
 }

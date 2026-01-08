@@ -8,7 +8,6 @@ const app = new Hono<{ Bindings: any, Variables: { user: any } }>();
 app.use('*', authMiddleware);
 
 // 添加好友
-// 添加好友
 app.post('/add', async (c) => {
     const db = drizzle(c.env.D1Databases);
     const me = c.get('user').id;

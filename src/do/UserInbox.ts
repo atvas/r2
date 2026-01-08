@@ -1,10 +1,8 @@
-import {Bindings} from "../types";
 import {DurableObject} from "cloudflare:workers";
 
 export class UserInbox extends DurableObject {
-    constructor(ctx: DurableObjectState, env: Bindings) {
+    constructor(ctx: DurableObjectState, env: any) {
         super(ctx, env);
-
         this.ctx.setWebSocketAutoResponse(
             new WebSocketRequestResponsePair("ping", "pong")
         );
@@ -28,11 +26,9 @@ export class UserInbox extends DurableObject {
         if (request.method === "POST" && url.pathname === "/notify") {
             try {
                 const data = await request.json() as any;
-
                 // 关键修复：主动获取所有 WebSocket 并发送
                 // 即使 DO 刚醒来，getWebSockets() 也能拿到通过 Hibernation 保持的连接
                 const websockets = this.ctx.getWebSockets();
-
                 // 如果用户不在线（没有 WS 连接），这里 websockets 是空数组
                 // 这很正常，说明只需存库，不用推送
                 if (websockets.length > 0) {

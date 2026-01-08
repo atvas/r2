@@ -118,14 +118,14 @@ app.get('/list', async (c) => {
                 .innerJoin(users, eq(members.userId, users.id))
                 .where(and(
                     eq(members.roomId, room.id),
-                    ne(members.userId, me) // 排除我自己
+                    ne(members.userId, me)
                 ))
                 .get();
 
             if (otherUser) {
-                displayName = otherUser.username; // 显示对方名字
+                displayName = otherUser.username;
             } else {
-                displayName = "未知用户"; // 对方可能已删号
+                displayName = "未知用户";
             }
         }
 
@@ -133,7 +133,8 @@ app.get('/list', async (c) => {
         const lastMsg = await db.select({
             content: messages.content,
             createdAt: messages.createdAt,
-            senderName: messages.senderName
+            senderName: messages.senderName,
+            type: messages.type
         })
             .from(messages)
             .where(eq(messages.roomId, room.id))
@@ -143,12 +144,13 @@ app.get('/list', async (c) => {
 
         return {
             id: room.id,
-            name: displayName, // 最终展示名
+            name: displayName,
             type: room.type,
             lastMessage: lastMsg ? {
                 content: lastMsg.content,
                 sender: lastMsg.senderName,
-                time: lastMsg.createdAt
+                time: lastMsg.createdAt,
+                type: lastMsg.type
             } : null,
             // 排序时间：有消息按消息时间，无消息按房间创建时间
             sortTime: lastMsg ? new Date(lastMsg.createdAt).getTime() : new Date(room.createdAt).getTime()

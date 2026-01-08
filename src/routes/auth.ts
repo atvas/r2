@@ -3,10 +3,12 @@ import { drizzle } from 'drizzle-orm/d1';
 import { eq } from 'drizzle-orm';
 import { sign } from 'hono/jwt';
 import { users } from '../db/schema';
-import {hashPassword, generateSalt} from '../lib/auth';
+import {hashPassword, generateSalt, authMiddleware} from '../lib/auth';
 import {customAlphabet} from "nanoid";
-const app = new Hono<{ Bindings: any }>();
+const app = new Hono<{ Bindings: any ,Variables: { user: any } }>();
 const generateId = customAlphabet('1234567890', 9)
+
+app.use('/me', authMiddleware);
 
 // 注册
 app.post('/register', async (c) => {
@@ -30,9 +32,22 @@ app.post('/login', async (c) => {
     if (!user || await hashPassword(password, user.salt) !== user.passwordHash) {
         return c.fail(401, "凭据无效");
     }
-
-    const token = await sign({ id: user.id, username: user.username, exp: Math.floor(Date.now()/1000)+86400 }, c.env.JWT_SECRET);
-    return c.json({ token, user: { id: user.id, username: user.username } });
+    const token = await sign({ id: user.id, username: user.username, exp: Math.floor(Date.now()/1000)+864000000 }, c.env.JWT_SECRET);
+    return c.json({ token, user: { id: user.id, username: user.username , avatarUrl: user.avatarUrl,createdAt: user.createdAt,email : user.email} });
 });
+
+// 用户信息
+app.get('/me', async (c) => {
+    const db = drizzle(c.env.D1Databases);
+    const me = c.get('user').id;
+    const user = await db.select({
+        id : users.id,
+        email : users.email,
+        username: users.username,
+        avatarUrl: users.avatarUrl,
+        createdAt: users.createdAt,
+    }).from(users).where(eq(users.id, me)).get();
+    return c.success(user)
+})
 
 export default app;
